@@ -1,17 +1,52 @@
 import AppKit
 import ApplicationServices
+import CoreGraphics
+import Observation
 
 @MainActor
+@Observable
 final class WindowTiler {
     static let shared = WindowTiler()
 
     let columns = 4
     let rows = 4
 
-    private init() {}
+    private(set) var accessibilityGranted: Bool
+    private(set) var screenRecordingGranted: Bool
+    @ObservationIgnored private var notificationTokens: [NSObjectProtocol] = []
+
+    private init() {
+        accessibilityGranted = AXIsProcessTrusted()
+        screenRecordingGranted = CGPreflightScreenCaptureAccess()
+        let center = NotificationCenter.default
+        for name in [
+            NSMenu.didBeginTrackingNotification,
+            NSApplication.didBecomeActiveNotification
+        ] {
+            let token = center.addObserver(
+                forName: name,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.refreshPermissions()
+                }
+            }
+            notificationTokens.append(token)
+        }
+    }
 
     var isAccessibilityGranted: Bool {
         AXIsProcessTrusted()
+    }
+
+    var isScreenRecordingGranted: Bool {
+        CGPreflightScreenCaptureAccess()
+    }
+
+    func refreshPermissions() {
+        accessibilityGranted = AXIsProcessTrusted()
+        screenRecordingGranted = CGPreflightScreenCaptureAccess()
     }
 
     @discardableResult
@@ -19,7 +54,32 @@ final class WindowTiler {
         let options = [
             kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
         ] as CFDictionary
-        return AXIsProcessTrustedWithOptions(options)
+        let granted = AXIsProcessTrustedWithOptions(options)
+        refreshPermissions()
+        return granted
+    }
+
+    @discardableResult
+    func requestScreenRecordingPermission(openSettingsIfDenied: Bool = false) -> Bool {
+        if CGPreflightScreenCaptureAccess() {
+            refreshPermissions()
+            return true
+        }
+        let granted = CGRequestScreenCaptureAccess()
+        refreshPermissions()
+        if !granted, openSettingsIfDenied {
+            openScreenRecordingSettings()
+        }
+        return granted
+    }
+
+    private func openScreenRecordingSettings() {
+        guard let url = URL(
+            string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
+        ) else {
+            return
+        }
+        NSWorkspace.shared.open(url)
     }
 
     func tileFocusedWindowToLeftHalf() {

@@ -196,6 +196,7 @@ final class VisualModeController {
     private var previouslyActiveApplication: NSRunningApplication?
     private var eventTap: CFMachPort?
     private var eventTapSource: CFRunLoopSource?
+    private var hasRequestedScreenRecording = false
 
     private init() {}
 
@@ -211,6 +212,14 @@ final class VisualModeController {
         guard WindowTiler.shared.isAccessibilityGranted else {
             WindowTiler.shared.requestAccessibilityPermission()
             return
+        }
+        if !selectFocusedWindow,
+           !WindowTiler.shared.isScreenRecordingGranted,
+           !hasRequestedScreenRecording {
+            hasRequestedScreenRecording = true
+            if !WindowTiler.shared.requestScreenRecordingPermission() {
+                return
+            }
         }
 
         let entryApplication = NSWorkspace.shared.frontmostApplication
@@ -540,6 +549,9 @@ final class VisualModeController {
     }
 
     private func captureThumbnails() async {
+        guard WindowTiler.shared.isScreenRecordingGranted else {
+            return
+        }
         do {
             let content = try await SCShareableContent.excludingDesktopWindows(
                 true,

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var hotKeyPreferences = HotKeyPreferences.shared
+    @State private var windowTiler = WindowTiler.shared
 
     var body: some View {
         Button("Start Visual Mode") {
@@ -31,8 +32,20 @@ struct ContentView: View {
 
         Divider()
 
-        Button("Grant Accessibility Permission") {
-            WindowTiler.shared.requestAccessibilityPermission()
+        if windowTiler.accessibilityGranted {
+            Text("Accessibility Permission: Granted")
+        } else {
+            Button("Grant Accessibility Permission") {
+                windowTiler.requestAccessibilityPermission()
+            }
+        }
+
+        if windowTiler.screenRecordingGranted {
+            Text("Screen Recording Permission: Granted")
+        } else {
+            Button("Grant Screen Recording Permission") {
+                windowTiler.requestScreenRecordingPermission(openSettingsIfDenied: true)
+            }
         }
 
         Divider()

@@ -23,7 +23,7 @@ This builds `tile.app` in `Release` configuration, verifies its code signature, 
 
 1. Launch `/Applications/tile.app`. It appears in the menu bar as a 2×2 grid icon (no Dock icon).
 2. **Accessibility permission (required):** Click the menu bar icon → **Grant Accessibility Permission**, then enable `tile` in **System Settings → Privacy & Security → Accessibility**.
-3. **Screen Recording permission (for Visual Mode thumbnails):** Trigger Visual Mode once and enable `tile` in **System Settings → Privacy & Security → Screen & System Audio Recording**.
+3. **Screen Recording permission (for Visual Mode thumbnails):** Click the menu bar icon → **Grant Screen Recording Permission** (or trigger Visual Mode once), then enable `tile` in **System Settings → Privacy & Security → Screen & System Audio Recording** and reopen `tile` if macOS asks.
 4. *(Optional)* Add `/Applications/tile.app` to **System Settings → General → Login Items & Extensions** to start at login.
 
 ## Default Shortcuts
